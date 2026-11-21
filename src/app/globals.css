@@ -1,26 +1,174 @@
 @import "tailwindcss";
 
+/*
+ * WearIt design system
+ * --------------------------------------------------------------------------
+ * Palette: one saturated accent (primary red) on a neutral, near-black ink.
+ * Secondary text, borders and tints are expressed as opacities of
+ * `foreground` (100% / 60% / 10%) rather than extra greys, so the same
+ * classes keep working in dark mode:
+ *   text-foreground       headings, prices, primary copy
+ *   text-foreground/60    secondary copy, meta, struck-through prices
+ *   border-foreground/10  dividers, card and field outlines (also the default)
+ *   bg-primary/10         selected / tinted states
+ */
+
 :root {
   --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --foreground: #1e1c1c;
+  /* Alternating section and chrome background (header, muted bands). */
+  --surface: #f3f3f5;
+  --primary: #ea4335;
+  --primary-hover: #d63626;
+  --primary-foreground: #ffffff;
+  /* Fixed dark band for feature sections; stays dark in both themes. */
+  --ink: #282828;
+  --ink-foreground: #ffffff;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: #1e1c1c;
+    --foreground: #f3f3f5;
+    --surface: #282828;
+    --primary: #ef5446;
+    --primary-hover: #f26b5f;
+    --ink: #121111;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@theme inline {
+  /* Colors */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-ink: var(--ink);
+  --color-ink-foreground: var(--ink-foreground);
+
+  /* Fonts: geometric sans for UI and copy, italic serif for accent words. */
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-playfair), ui-serif, Georgia, serif;
+}
+
+@theme {
+  /*
+   * Heading scale (desktop: 52 / 42 / 32 / 24 / 20 / 16, weight 500).
+   * The top three sizes are fluid so they shrink on small screens
+   * (e.g. h2 42px → 28px) without breakpoint classes.
+   */
+  --text-h1: clamp(2.25rem, 1.75rem + 2vw, 3.25rem);
+  --text-h1--line-height: 1.1;
+  --text-h1--letter-spacing: -0.02em;
+  --text-h2: clamp(1.75rem, 1.4rem + 1.5vw, 2.625rem);
+  --text-h2--line-height: 1.15;
+  --text-h2--letter-spacing: -0.015em;
+  --text-h3: clamp(1.5rem, 1.3rem + 0.8vw, 2rem);
+  --text-h3--line-height: 1.2;
+  --text-h3--letter-spacing: -0.01em;
+  --text-h4: 1.5rem;
+  --text-h4--line-height: 1.25;
+  --text-h5: 1.25rem;
+  --text-h5--line-height: 1.3;
+  --text-h6: 1rem;
+  --text-h6--line-height: 1.4;
+
+  /* Oversized uppercase display type for hero and marquee bands. */
+  --text-display: clamp(3rem, 0.5rem + 9vw, 8.5rem);
+  --text-display--line-height: 0.9;
+  --text-display--letter-spacing: -0.03em;
+
+  /* Body scale (P1–P5 = 2xl / xl / base / sm / xs) at 150% line height. */
+  --text-xs--line-height: 1.5;
+  --text-sm--line-height: 1.5;
+  --text-base--line-height: 1.5;
+  --text-xl--line-height: 1.5;
+  --text-2xl--line-height: 1.5;
+
+  /* Layout: 1440px frame, 20px → 40px gutters → 1360px content. */
+  --container-site: 90rem;
+
+  /* Header height: 68px mobile, ~107px desktop. */
+  --spacing-header: 4.25rem;
+  --spacing-header-lg: 6.5rem;
+
+  /* Decorative keyword band; content is duplicated so -50% loops cleanly. */
+  --animate-marquee: marquee 40s linear infinite;
+
+  @keyframes marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+}
+
+/* Italic serif accent, used for one or two words inside a sans heading. */
+@utility font-accent {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+@layer base {
+  /* Hairline borders default to 10% ink instead of currentColor. */
+  *,
+  ::before,
+  ::after {
+    border-color: color-mix(in oklab, var(--foreground) 10%, transparent);
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+    /* Keep in-page anchors clear of the sticky header. */
+    scroll-padding-top: 8rem;
+    scroll-behavior: smooth;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-weight: 500;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }
