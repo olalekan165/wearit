@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * WearIt design system
+ * Latpachams design system
  * --------------------------------------------------------------------------
  * Palette: one saturated accent (primary red) on a neutral, near-black ink.
  * Secondary text, borders and tints are expressed as opacities of
@@ -125,6 +125,22 @@
     /* Keep in-page anchors clear of the sticky header. */
     scroll-padding-top: 8rem;
     scroll-behavior: smooth;
+  }
+
+  /*
+    Next.js link navigation to a #hash ignores scroll-padding, so offset the
+    anchor targets themselves. Each value plus the section's top padding
+    clears the sticky header (taller on mobile, where the nav wraps).
+  */
+  section[id] {
+    scroll-margin-top: 6rem;
+
+    @media (width >= 48rem) {
+      scroll-margin-top: 5rem;
+    }
+    @media (width >= 64rem) {
+      scroll-margin-top: 2.5rem;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

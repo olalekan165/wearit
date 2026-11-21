@@ -1,25 +1,36 @@
 /**
- * Placeholder product shape for UI work. Not a database schema; revisit when
- * the data layer is designed.
+ * Storefront view of catalogue data, mapped from the database rows in
+ * `src/db/queries.ts`. Kept plain and serialisable so it can be passed to
+ * client components.
  */
+export type Category = {
+  slug: string;
+  name: string;
+};
+
+export type CategoryWithCount = Category & {
+  productCount: number;
+};
+
 export type Product = {
-  id: string;
+  id: number;
   slug: string;
   name: string;
   description: string;
-  category: ProductCategory;
-  /** Price in minor units (e.g. cents) to avoid floating-point errors. */
+  category: Category;
+  /** Price in minor units (cents) to avoid floating-point errors. */
   price: number;
   /** Original price in minor units when the item is discounted. */
   compareAtPrice?: number;
   currency: string;
-  images: ProductImage[];
+  /** Units available; 0 means sold out. */
+  stock: number;
+  /** ISO timestamp the product went on sale; drives "Newest" sorting. */
+  addedAt: string;
+  image: ProductImage;
 };
 
 export type ProductImage = {
   src: string;
   alt: string;
 };
-
-export type ProductCategory =
-  "outerwear" | "tops" | "bottoms" | "dresses" | "accessories";

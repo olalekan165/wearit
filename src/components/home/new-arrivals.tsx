@@ -1,63 +1,94 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { ArrowRight } from "lucide-react";
 
+import { CategoryTabs } from "@/components/product/category-tabs";
+import { Pagination } from "@/components/product/pagination";
 import { ProductCard } from "@/components/product/product-card";
-import { Button } from "@/components/ui/button";
 import { Accent, Heading } from "@/components/ui/heading";
 import { Section, SectionHeader } from "@/components/ui/section";
-import type { Product, ProductCategory } from "@/types/product";
+import { TextLink } from "@/components/ui/text-link";
+import type { Category, Product } from "@/types/product";
 
-type Filter = "all" | ProductCategory;
+/** Two rows of four on desktop. */
+const PAGE_SIZE = 8;
 
+/** "all" or a category slug. */
+type Filter = string;
+
+/** Newest products, paged locally. The full, filterable list is /products. */
 export function NewArrivals({
   products,
-  labels,
+  categories,
 }: {
   products: Product[];
-  labels: Record<ProductCategory, string>;
+  /** In display order; only those with products here become tabs. */
+  categories: Category[];
 }) {
   const [filter, setFilter] = useState<Filter>("all");
+  const [page, setPage] = useState(1);
+  const gridRef = useRef<HTMLUListElement>(null);
 
   // Only offer filters that have products behind them.
-  const categories = Array.from(new Set(products.map((p) => p.category)));
-  const visible =
-    filter === "all" ? products : products.filter((p) => p.category === filter);
+  const present = new Set(products.map((p) => p.category.slug));
+  const matching =
+    filter === "all"
+      ? products
+      : products.filter((p) => p.category.slug === filter);
+  const pageCount = Math.max(1, Math.ceil(matching.length / PAGE_SIZE));
+  const start = (page - 1) * PAGE_SIZE;
+  const visible = matching.slice(start, start + PAGE_SIZE);
 
   const filters: { value: Filter; label: string }[] = [
     { value: "all", label: "All" },
-    ...categories.map((c) => ({ value: c, label: labels[c] })),
+    ...categories
+      .filter((c) => present.has(c.slug))
+      .map((c) => ({ value: c.slug, label: c.name })),
   ];
+
+  function changeFilter(next: Filter) {
+    setFilter(next);
+    setPage(1);
+  }
+
+  function changePage(next: number) {
+    setPage(next);
+    gridRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  const seeAllHref =
+    filter === "all" ? "/products" : `/products?category=${filter}`;
 
   return (
     <Section id="new-arrivals" aria-labelledby="new-arrivals-title">
       <SectionHeader
         title={
-          <Heading id="new-arrivals-title">
-            New <Accent>arrivals</Accent>
-          </Heading>
-        }
-        action={
-          <div
-            role="group"
-            aria-label="Filter by category"
-            className="-mx-5 flex gap-2 overflow-x-auto px-5 md:-mx-8 md:px-8 lg:mx-0 lg:px-0"
-          >
-            {filters.map((f) => (
-              <Button
-                key={f.value}
-                size="sm"
-                variant={filter === f.value ? "selected" : "secondary"}
-                aria-pressed={filter === f.value}
-                onClick={() => setFilter(f.value)}
-              >
-                {f.label}
-              </Button>
-            ))}
+          <div className="flex flex-col gap-2">
+            <Heading id="new-arrivals-title">
+              New <Accent>arrivals</Accent>
+            </Heading>
+            <TextLink
+              href={seeAllHref}
+              className="inline-flex items-center gap-1.5 self-start text-sm font-medium"
+            >
+              See all products
+              <ArrowRight aria-hidden className="size-4" />
+            </TextLink>
           </div>
         }
+        action={
+          <CategoryTabs
+            options={filters}
+            value={filter}
+            onChange={changeFilter}
+          />
+        }
       />
-      <ul className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+      <ul
+        ref={gridRef}
+        className="grid scroll-mt-40 grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4 lg:gap-x-6 lg:gap-y-12"
+      >
         {visible.map((product) => (
           <li key={product.id}>
             <ProductCard product={product} />
@@ -65,8 +96,19 @@ export function NewArrivals({
         ))}
       </ul>
       <p className="sr-only" aria-live="polite">
-        Showing {visible.length} products
+        Showing {start + 1} to {start + visible.length} of {matching.length}{" "}
+        products
       </p>
+      {pageCount > 1 ? (
+        <Pagination
+          label="New arrivals pages"
+          page={page}
+          pageCount={pageCount}
+          onPageChange={changePage}
+          summary={`${start + 1}–${start + visible.length} of ${matching.length}`}
+          className="mt-12 lg:mt-16"
+        />
+      ) : null}
     </Section>
   );
 }

@@ -1,23 +1,24 @@
 import { Asterisk } from "lucide-react";
 
-const words = [
-  "Timeless",
-  "Considered",
-  "Bold",
-  "Everyday",
-  "Crafted",
-  "Modern",
+const notes = [
+  "Free delivery over $100",
+  "3-day returns",
+  "Ships to 10+ countries",
+  "New pieces every Month",
 ];
 
-/** Decorative scrolling keyword band. Hidden from assistive tech. */
+/**
+ * Scrolling band of store promises. Decorative: the same details are in the
+ * FAQ, so it's hidden from assistive tech. Pauses on hover.
+ */
 export function Marquee() {
   // Two identical halves so the -50% translate loops seamlessly.
   const half = (
-    <div className="flex shrink-0 items-center gap-8 pr-8">
-      {words.map((word) => (
-        <span key={word} className="flex items-center gap-8">
-          <span className="text-h3 font-medium">{word}</span>
-          <Asterisk className="size-6 text-primary" />
+    <div className="flex shrink-0 items-center gap-10 pr-10">
+      {[...notes, ...notes].map((note, i) => (
+        <span key={i} className="flex items-center gap-10">
+          <span className="text-h5 font-medium whitespace-nowrap">{note}</span>
+          <Asterisk className="size-5 text-primary" />
         </span>
       ))}
     </div>
@@ -26,9 +27,9 @@ export function Marquee() {
   return (
     <div
       aria-hidden
-      className="overflow-hidden bg-ink py-5 text-ink-foreground"
+      className="group overflow-hidden bg-ink py-4 text-ink-foreground"
     >
-      <div className="flex w-max animate-marquee">
+      <div className="flex w-max animate-marquee group-hover:[animation-play-state:paused]">
         {half}
         {half}
       </div>

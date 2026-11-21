@@ -1,8 +1,7 @@
-import { Plus } from "lucide-react";
-
+import { Accordion, AccordionItem } from "@/components/ui/accordion";
 import { Accent, Heading } from "@/components/ui/heading";
 import { Section } from "@/components/ui/section";
-import { faqs } from "@/data/catalog";
+import { faqs } from "@/content/site";
 
 export function Faq() {
   return (
@@ -13,26 +12,19 @@ export function Faq() {
     >
       <div className="flex flex-col gap-4">
         <Heading id="faq-title">
-          Questions? <Accent>We’ve got answers.</Accent>
+          Good to <Accent>know</Accent>
         </Heading>
         <p className="max-w-sm text-foreground/60">
           Everything you need to know about delivery, returns and sizing.
         </p>
       </div>
-      <div className="border-t">
+      <Accordion>
         {faqs.map((faq) => (
-          <details key={faq.question} className="group border-b">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-h5 font-medium [&::-webkit-details-marker]:hidden">
-              {faq.question}
-              <Plus
-                aria-hidden
-                className="size-5 shrink-0 transition-transform group-open:rotate-45"
-              />
-            </summary>
-            <p className="max-w-prose pb-5 text-foreground/60">{faq.answer}</p>
-          </details>
+          <AccordionItem key={faq.question} title={faq.question}>
+            <p>{faq.answer}</p>
+          </AccordionItem>
         ))}
-      </div>
+      </Accordion>
     </Section>
   );
 }

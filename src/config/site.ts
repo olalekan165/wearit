@@ -1,10 +1,11 @@
 export const siteConfig = {
-  name: "WearIt",
+  name: "Latpachams",
   description: "Clothing and accessories, delivered.",
   nav: [
-    { label: "Shop", href: "/" },
-    { label: "New in", href: "/#new-arrivals" },
-    { label: "Categories", href: "/#categories" },
+    { label: "Home", href: "/" },
+    { label: "New arrivals", href: "/#new-arrivals" },
+    { label: "Products", href: "/products" },
+    { label: "Testimonial", href: "/#testimonials" },
     { label: "FAQ", href: "/#faq" },
   ],
 } as const;

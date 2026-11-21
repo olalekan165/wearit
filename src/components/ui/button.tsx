@@ -35,7 +35,7 @@ export type ButtonSize = keyof typeof sizes;
 /**
  * Class names for a button. Use with `<Link>` for navigation so links and
  * buttons share one look:
- *   <Link href="/shop" className={buttonVariants()}>Shop now</Link>
+ *   <Link href="/products" className={buttonVariants()}>Shop now</Link>
  */
 export function buttonVariants({
   variant = "primary",

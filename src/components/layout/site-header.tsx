@@ -3,6 +3,7 @@ import { ShoppingBag } from "lucide-react";
 
 import { buttonVariants } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
+import { NavLinks } from "@/components/layout/nav-links";
 import { siteConfig } from "@/config/site";
 
 export function SiteHeader() {
@@ -17,18 +18,7 @@ export function SiteHeader() {
           aria-label="Main"
           className="order-last -mx-1 w-[calc(100%+0.5rem)] overflow-x-auto md:order-none md:mx-0 md:w-auto"
         >
-          <ul className="flex w-max items-center gap-1 rounded-full bg-background p-1">
-            {siteConfig.nav.map((item) => (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  className={buttonVariants({ variant: "ghost", size: "sm" })}
-                >
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <NavLinks items={siteConfig.nav} />
         </nav>
         <span
           aria-label="Cart (coming soon)"

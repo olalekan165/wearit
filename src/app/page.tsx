@@ -6,14 +6,23 @@ import { NewArrivals } from "@/components/home/new-arrivals";
 import { Promo } from "@/components/home/promo";
 import { Story } from "@/components/home/story";
 import { Testimonials } from "@/components/home/testimonials";
-import { categoryLabels, products } from "@/data/catalog";
+import { getCategories, getProducts } from "@/db/queries";
+import { sortProducts } from "@/lib/products";
 
-export default function Home() {
+export default async function Home() {
+  const [products, categories] = await Promise.all([
+    getProducts(),
+    getCategories(),
+  ]);
+
   return (
     <>
       <Hero />
       <Marquee />
-      <NewArrivals products={products} labels={categoryLabels} />
+      <NewArrivals
+        products={sortProducts(products, "newest")}
+        categories={categories}
+      />
       <Promo />
       <Categories />
       <Story />
