@@ -1,7 +1,10 @@
 import { Asterisk } from "lucide-react";
 
+import { FREE_DELIVERY_THRESHOLD } from "@/content/site";
+import { formatPrice } from "@/lib/utils";
+
 const notes = [
-  "Free delivery over $100",
+  `Free delivery over ${formatPrice(FREE_DELIVERY_THRESHOLD)}`,
   "3-day returns",
   "Ships to 10+ countries",
   "New pieces every Month",

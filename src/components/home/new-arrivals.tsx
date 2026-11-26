@@ -21,8 +21,21 @@ type Filter = string;
 export function NewArrivals({
   products,
   categories,
+  title = (
+    <>
+      New <Accent>arrivals</Accent>
+    </>
+  ),
+  seeAll,
 }: {
   products: Product[];
+  /**
+   * Fixed link under the heading. Omit it to link to /products, keeping the
+   * selected category.
+   */
+  seeAll?: { label: string; href: string };
+  /** Section heading; pages with their own h1 pass a different one. */
+  title?: React.ReactNode;
   /** In display order; only those with products here become tabs. */
   categories: Category[];
 }) {
@@ -57,22 +70,22 @@ export function NewArrivals({
     gridRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  const seeAllHref =
-    filter === "all" ? "/products" : `/products?category=${filter}`;
+  const seeAllLink = seeAll ?? {
+    label: "See all products",
+    href: filter === "all" ? "/products" : `/products?category=${filter}`,
+  };
 
   return (
     <Section id="new-arrivals" aria-labelledby="new-arrivals-title">
       <SectionHeader
         title={
           <div className="flex flex-col gap-2">
-            <Heading id="new-arrivals-title">
-              New <Accent>arrivals</Accent>
-            </Heading>
+            <Heading id="new-arrivals-title">{title}</Heading>
             <TextLink
-              href={seeAllHref}
+              href={seeAllLink.href}
               className="inline-flex items-center gap-1.5 self-start text-sm font-medium"
             >
-              See all products
+              {seeAllLink.label}
               <ArrowRight aria-hidden className="size-4" />
             </TextLink>
           </div>

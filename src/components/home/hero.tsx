@@ -22,7 +22,7 @@ export function Hero() {
     >
       <Container className="relative z-10 pt-8 pb-8 lg:pt-12 lg:pb-10">
         <Heading as="h1" id="hero-title" size="display" className="text-center">
-          Own your <Accent>Fashion</Accent>
+          Ignite your <Accent>Look</Accent>
         </Heading>
       </Container>
 

@@ -164,3 +164,6 @@ export const faqs = [
       "Yes. We ship to over 40 countries. Duties and taxes are shown at checkout before you pay.",
   },
 ] as const;
+
+/** Orders at or above this subtotal (kobo) ship free. Shown in the marquee and cart. */
+export const FREE_DELIVERY_THRESHOLD = 10_000_000;

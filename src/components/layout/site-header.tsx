@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { ShoppingBag } from "lucide-react";
+import { Search } from "lucide-react";
+
+import { CartLink } from "@/components/cart/cart-link";
 
 import { buttonVariants } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
@@ -20,17 +22,16 @@ export function SiteHeader() {
         >
           <NavLinks items={siteConfig.nav} />
         </nav>
-        <span
-          aria-label="Cart (coming soon)"
-          role="img"
-          className={buttonVariants({
-            variant: "ghost",
-            size: "icon",
-            className: "pointer-events-none text-foreground/40",
-          })}
-        >
-          <ShoppingBag aria-hidden />
-        </span>
+        <div className="flex items-center gap-1">
+          <Link
+            href="/search"
+            aria-label="Search products"
+            className={buttonVariants({ variant: "ghost", size: "icon" })}
+          >
+            <Search aria-hidden />
+          </Link>
+          <CartLink />
+        </div>
       </Container>
     </header>
   );

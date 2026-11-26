@@ -6,20 +6,38 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Scope
 
-Latpachams is an ecommerce storefront in early setup. The catalogue (categories, products, stock) is in PostgreSQL via Drizzle ORM. Authentication, the cart, orders, payments, wishlists, reviews, product variants and admin are deliberately not built yet. Don't add them unless asked.
+Latpachams is an ecommerce storefront in early setup. The catalogue (categories, products, stock) is in PostgreSQL via Drizzle ORM. The cart lives in the browser only (localStorage via `useCart()` in `src/lib/cart.ts`; it stores slug, size, quantity and, for the "Custom" size, measurements in inches, and prices come from the catalogue). Guest checkout is paid through Paystack and recorded in `orders`/`order_items`. Staff manage products, categories, orders (fulfilment stages) and staff accounts at `/admin`, with Owner and Manager roles. Customer accounts, order history for shoppers, refunds, emails, wishlists, reviews and product variants are deliberately not built yet. Don't add them unless asked.
 
 ## Database
 
 - Keep the schema minimal: no variants, image tables, warehouses or stock tables until asked. Stock is one `stock_quantity` column on `products`.
-- Money is integer minor units (cents) everywhere, never `numeric` or floats. `formatPrice()` expects cents.
+- The store sells in Naira (NGN). Money is integer minor units (kobo) everywhere, never `numeric` or floats; the `_cents` columns hold kobo. `formatPrice()` expects minor units and shows whole naira.
 - Stock states (in stock, low, sold out) are derived by `stockStatus()`, never stored.
 - Schema changes: `npm run db:generate`, commit the SQL in `drizzle/`, then `npm run db:migrate`. Never `drizzle-kit push`, and never edit a migration that has been applied.
-- Read the catalogue only through `src/db/queries.ts` (`"use cache"` + the `catalog` tag). Any future write must call `updateTag(CATALOG_TAG)`, or pages stay stale for up to an hour.
+- The storefront reads the catalogue only through `src/db/queries.ts` (`"use cache"` + the `catalog` tag). Every catalogue write (admin actions, stock returned on cancel) must call `updateTag(CATALOG_TAG)`, or pages stay stale for up to an hour.
 - Client components never import `@/db`. Pass them plain `Product`/`Category` props.
 - Editorial copy and imagery stay in `src/content/site.ts`, not the database.
 - The seed upserts by slug. Keep it safe to re-run.
 
+## Admin
+
+- Every admin page and Server Action calls `requireAdmin(permission)` (`src/lib/auth/session.ts`) first. `src/proxy.ts` only redirects visitors with no cookie; it is not the security check. Role permissions live in `src/lib/auth/permissions.ts`.
+- Admin reads and writes go through `src/db/admin.ts`, deliberately uncached.
+- Product and category slugs are fixed after creation: carts, links and `sizesFor()`/`offersCustomSize()` depend on them.
+- Fulfilment changes go only through `advanceFulfilment()` (conditional on the current stage, writes `order_events`). Allowed moves are in `src/lib/fulfilment.ts`; orders with a Custom line can't skip production.
+- Product photos are uploaded from the browser straight to Cloudinary with a server-made signature (`src/lib/cloudinary.ts`). Neon stores only the URL. `CLOUDINARY_API_SECRET` is server-only.
+- The first owner is created with `npm run admin:create` (`-- --reset` to reset a password). Owners add other staff in `/admin/staff`.
+
+## Payments
+
+- Never trust amounts from the browser. `startCheckout` takes only slug, size and quantity, and `priceCart()` re-prices them from an uncached read.
+- An order is paid only after `verifyTransaction()` or a signed webhook, and only through `finalizeOrder()`. It checks the amount and currency, and it is idempotent: the callback and the webhook can both run.
+- Catalogue revalidation after a payment happens in the route handlers (`/checkout/callback`, `/api/webhooks/paystack`), never during render.
+- `PAYSTACK_SECRET_KEY` is server-only. There is no public key, because checkout redirects to Paystack's hosted page.
+
 ## Gotchas
+
+- The storefront lives in the `src/app/(store)` route group, which owns the header and footer. `src/app/layout.tsx` only sets up `<html>`/`<body>`, so `src/app/not-found.tsx` renders the store chrome itself.
 
 - `cacheComponents` is enabled in `next.config.ts`. Any read of per-request or time-varying values (`new Date()`, cookies, headers, uncached fetches) must use `"use cache"` or sit inside `<Suspense>`, or `next build` fails at prerender. `npm run dev` often misses this, so verify with `npm run build`.
 - Tailwind v4 has no `tailwind.config.js`. Theme tokens live in `src/app/globals.css` (`@theme inline`).

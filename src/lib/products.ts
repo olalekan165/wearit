@@ -45,10 +45,20 @@ export function countByCategory(products: Product[]) {
 }
 
 export const priceBands = [
-  { value: "under-50", label: "Under $50", min: 0, max: 5000 },
-  { value: "50-100", label: "$50–$100", min: 5000, max: 10000 },
-  { value: "100-150", label: "$100–$150", min: 10000, max: 15000 },
-  { value: "150-plus", label: "$150+", min: 15000, max: Infinity },
+  { value: "under-50k", label: "Under ₦50,000", min: 0, max: 5_000_000 },
+  {
+    value: "50k-100k",
+    label: "₦50,000–₦100,000",
+    min: 5_000_000,
+    max: 10_000_000,
+  },
+  {
+    value: "100k-150k",
+    label: "₦100,000–₦150,000",
+    min: 10_000_000,
+    max: 15_000_000,
+  },
+  { value: "150k-plus", label: "₦150,000+", min: 15_000_000, max: Infinity },
 ] as const;
 
 export type PriceBand = (typeof priceBands)[number]["value"];
@@ -72,6 +82,14 @@ export function stockStatus(product: Product): StockStatus {
   if (product.stock <= 0) return "sold-out";
   if (product.stock <= LOW_STOCK_THRESHOLD) return "low-stock";
   return "in-stock";
+}
+
+/**
+ * Whether a category can be made to measure. Everything with a size run can;
+ * one-size pieces (accessories) can't.
+ */
+export function offersCustomSize(categorySlug: string) {
+  return sizesFor(categorySlug).length > 1;
 }
 
 /** Whole-number percentage off, or 0 when the product isn't discounted. */
@@ -107,4 +125,57 @@ export function relatedProducts(
     ...others.filter((p) => p.category.slug === product.category.slug),
     ...others.filter((p) => p.category.slug !== product.category.slug),
   ].slice(0, count);
+}
+
+/** Lowercase and strip accents so "Marín" matches "marin". */
+function normalize(text: string) {
+  return text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
+}
+
+/** Matches the term, or its singular for simple plurals ("dresses", "jackets"). */
+function includesTerm(haystack: string, term: string) {
+  if (haystack.includes(term)) return true;
+  if (
+    term.length > 3 &&
+    term.endsWith("es") &&
+    haystack.includes(term.slice(0, -2))
+  )
+    return true;
+  return (
+    term.length > 3 &&
+    term.endsWith("s") &&
+    haystack.includes(term.slice(0, -1))
+  );
+}
+
+/**
+ * Keyword search over name, category and description. Every word must match
+ * somewhere; name matches rank above category, then description. Ties keep
+ * catalogue order.
+ */
+export function searchProducts(products: Product[], query: string) {
+  const terms = normalize(query).split(/\s+/).filter(Boolean);
+  if (terms.length === 0) return [];
+
+  const phrase = terms.join(" ");
+  const scored = products.flatMap((product, index) => {
+    const name = normalize(product.name);
+    const category = normalize(product.category.name);
+    const description = normalize(product.description);
+    let score = name.includes(phrase) ? 10 : 0;
+    for (const term of terms) {
+      if (includesTerm(name, term)) score += 3;
+      else if (includesTerm(category, term)) score += 2;
+      else if (includesTerm(description, term)) score += 1;
+      else return [];
+    }
+    return [{ product, score, index }];
+  });
+
+  return scored
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .map((s) => s.product);
 }

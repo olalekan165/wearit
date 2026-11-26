@@ -17,9 +17,26 @@ if (!url) throw new Error("DATABASE_URL is not set. See .env.example.");
 const client = postgres(url, { max: 1 });
 const db = drizzle(client, { schema, casing: "snake_case" });
 
-/** On conflict, take the incoming value for each listed column. */
-const excluded = (columns: string[]) =>
-  Object.fromEntries(columns.map((c) => [c, sql.raw(`excluded.${c}`)]));
+/**
+ * On conflict, take the incoming value for each listed field. Keys are the
+ * schema's TypeScript names (Drizzle silently ignores unknown keys, so they're
+ * typed); the SQL side uses the snake_case column name.
+ */
+function excluded<T extends Record<string, unknown>>(
+  fields: (keyof T & string)[],
+) {
+  return Object.fromEntries(
+    fields.map((field) => [
+      field,
+      sql.raw(
+        `excluded.${field.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)}`,
+      ),
+    ]),
+  );
+}
+
+type CategoryRow = typeof categories.$inferInsert;
+type ProductRow = typeof products.$inferInsert;
 
 async function main() {
   await db.transaction(async (tx) => {
@@ -28,7 +45,7 @@ async function main() {
       .values(seedCategories)
       .onConflictDoUpdate({
         target: categories.slug,
-        set: excluded(["name", "position"]),
+        set: excluded<CategoryRow>(["name", "position"]),
       })
       .returning({ id: categories.id, slug: categories.slug });
 
@@ -60,17 +77,17 @@ async function main() {
       .onConflictDoUpdate({
         target: products.slug,
         set: {
-          ...excluded([
+          ...excluded<ProductRow>([
             "name",
             "description",
-            "category_id",
-            "price_cents",
-            "compare_at_price_cents",
+            "categoryId",
+            "priceCents",
+            "compareAtPriceCents",
             "currency",
-            "stock_quantity",
-            "image_url",
-            "image_alt",
-            "published_at",
+            "stockQuantity",
+            "imageUrl",
+            "imageAlt",
+            "publishedAt",
           ]),
           updatedAt: sql`now()`,
         },

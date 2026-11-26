@@ -22,6 +22,7 @@ import {
 import { getProductBySlug, getProducts, getProductSlugs } from "@/db/queries";
 import {
   discountPercent,
+  offersCustomSize,
   relatedProducts,
   sizesFor,
   stockStatus,
@@ -131,7 +132,9 @@ async function ProductDetail({
           </div>
 
           <PurchasePanel
+            slug={product.slug}
             sizes={sizesFor(product.category.slug)}
+            customSize={offersCustomSize(product.category.slug)}
             status={status}
             stock={product.stock}
           />
