@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { AddStaffForm, StaffControls } from "@/components/admin/staff-forms";
+import { MIN_PASSWORD_LENGTH } from "@/lib/auth/password";
 import {
   AdminPageHeader,
   formatDateTime,
@@ -68,12 +69,12 @@ export default async function StaffPage() {
         </ul>
         <section
           aria-labelledby="add-staff-title"
-          className="flex flex-col gap-5 self-start bg-surface p-6"
+          className="flex flex-col gap-5 self-start rounded-2xl bg-background p-6"
         >
           <Heading id="add-staff-title" as="h2" size="h5">
             Add staff member
           </Heading>
-          <AddStaffForm />
+          <AddStaffForm minPasswordLength={MIN_PASSWORD_LENGTH} />
         </section>
       </div>
     </>

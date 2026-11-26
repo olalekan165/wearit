@@ -44,7 +44,7 @@ export function AdminNav({
   return (
     <div className="flex flex-col gap-3 lg:flex-1 lg:justify-between lg:gap-8">
       <nav aria-label="Admin" className="relative">
-        <ul className="flex gap-1 overflow-x-auto px-4 py-3 lg:flex-col lg:px-4 lg:py-6">
+        <ul className="relative flex gap-1 overflow-x-auto px-4 py-3 lg:flex-col lg:px-4 lg:py-6">
           {items.map(({ href, label, icon: Icon }) => {
             const active =
               href === "/admin" ? pathname === href : pathname.startsWith(href);

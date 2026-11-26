@@ -90,30 +90,10 @@ export function ImageUpload({
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-sm font-medium" id={`${inputId}-label`}>
+      <span className="sr-only" id={`${inputId}-label`}>
         Photo
       </span>
-      <div className="grid gap-4 sm:grid-cols-[10rem_minmax(0,1fr)]">
-        <div className="relative aspect-[4/5] w-40 overflow-hidden bg-surface">
-          {value ? (
-            <Image
-              src={value}
-              alt={alt}
-              fill
-              sizes="160px"
-              className="object-cover"
-            />
-          ) : (
-            <span className="grid h-full place-items-center text-sm text-foreground/40">
-              No photo
-            </span>
-          )}
-          {uploading ? (
-            <span className="absolute inset-0 grid place-items-center bg-background/70">
-              <LoaderCircle aria-hidden className="size-6 animate-spin" />
-            </span>
-          ) : null}
-        </div>
+      <div className="grid grid-cols-2 gap-3">
         <label
           htmlFor={inputId}
           onDragOver={(e) => {
@@ -128,7 +108,7 @@ export function ImageUpload({
             if (file && !uploading) void upload(file);
           }}
           className={cn(
-            "flex min-h-40 cursor-pointer flex-col items-center justify-center gap-2 border border-dashed p-6 text-center text-sm transition-colors",
+            "flex aspect-[4/5] cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed p-4 text-center text-sm transition-colors",
             dragging
               ? "border-primary bg-primary/5"
               : message
@@ -142,8 +122,7 @@ export function ImageUpload({
             {value ? "Replace photo" : "Upload a photo"}
           </span>
           <span className="text-foreground/60">
-            Drag it here or browse. JPEG, PNG, WebP or AVIF, up to 10 MB.
-            Portrait 4:5 looks best.
+            Drop it here or <span className="text-primary">browse</span>
           </span>
           <input
             ref={inputRef}
@@ -160,6 +139,26 @@ export function ImageUpload({
             }}
           />
         </label>
+        <div className="relative aspect-[4/5] overflow-hidden bg-surface">
+          {value ? (
+            <Image
+              src={value}
+              alt={alt}
+              fill
+              sizes="(min-width: 1280px) 180px, 45vw"
+              className="object-cover"
+            />
+          ) : (
+            <span className="grid h-full place-items-center p-4 text-center text-sm text-foreground/40">
+              Preview appears here
+            </span>
+          )}
+          {uploading ? (
+            <span className="absolute inset-0 grid place-items-center bg-background/70">
+              <LoaderCircle aria-hidden className="size-6 animate-spin" />
+            </span>
+          ) : null}
+        </div>
       </div>
       <p
         id={statusId}
@@ -169,7 +168,10 @@ export function ImageUpload({
           message ? "font-medium" : "text-foreground/60",
         )}
       >
-        {uploading ? `Uploading… ${progress}%` : message}
+        {uploading
+          ? `Uploading… ${progress}%`
+          : (message ??
+            "JPEG, PNG, WebP or AVIF, up to 10 MB. Portrait 4:5 looks best.")}
       </p>
     </div>
   );

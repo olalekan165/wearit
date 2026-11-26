@@ -93,7 +93,7 @@ export default async function DashboardPage() {
               All orders
             </TextLink>
           </div>
-          <DataTable caption="Recent orders">
+          <DataTable caption="Recent orders" minWidth="min-w-[30rem]">
             <thead>
               <tr>
                 <Th>Order</Th>

@@ -6,14 +6,19 @@ import {
   CustomTag,
   DataTable,
   EmptyRow,
-  formatDateTime,
+  FilterGroup,
+  FilterMenu,
+  formatDate,
   OrderStateBadge,
   Pagination,
+  PaymentBadge,
+  SearchBox,
+  SegmentedTabs,
   StatusBadge,
   Td,
   Th,
+  Toolbar,
 } from "@/components/admin/ui";
-import { buttonVariants } from "@/components/ui/button";
 import { listOrders, type OrderFilters } from "@/db/admin";
 import { requireAdmin } from "@/lib/auth/session";
 import {
@@ -21,7 +26,7 @@ import {
   isFulfilmentStatus,
   type FulfilmentStatus,
 } from "@/lib/fulfilment";
-import { cn, formatPrice } from "@/lib/utils";
+import { formatPrice } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Orders" };
 export const instant = false;
@@ -46,6 +51,7 @@ const PAYMENT_FILTER_LABELS: Record<Payment, string> = {
 };
 
 type Query = {
+  q: string;
   stage: FulfilmentStatus | "all";
   payment?: Payment;
   custom: boolean;
@@ -55,6 +61,7 @@ type Query = {
 
 function toHref(q: Query) {
   const params = new URLSearchParams();
+  if (q.q) params.set("q", q.q);
   if (q.stage !== "all") params.set("stage", q.stage);
   if (q.payment) params.set("payment", q.payment);
   if (q.custom) params.set("custom", "1");
@@ -74,6 +81,7 @@ export default async function OrdersPage({
   const stageParam = one(sp.stage);
   const paymentParam = one(sp.payment);
   const q: Query = {
+    q: (one(sp.q) ?? "").trim().slice(0, 100),
     stage: isFulfilmentStatus(stageParam) ? stageParam : "all",
     payment: (PAYMENTS as readonly string[]).includes(paymentParam ?? "")
       ? (paymentParam as Payment)
@@ -88,126 +96,181 @@ export default async function OrdersPage({
     payment: q.stage === "all" ? q.payment : undefined,
     custom: q.custom,
     attention: q.attention,
+    q: q.q || undefined,
     page: q.page,
   };
   const { rows, total, page, pageSize } = await listOrders(filters);
 
-  const chip = (active: boolean) =>
-    buttonVariants({
-      variant: active ? "selected" : "secondary",
-      size: "sm",
-      className: "shrink-0",
-    });
+  const activeFilters =
+    Number(q.custom) + Number(q.attention) + Number(Boolean(q.payment));
 
   return (
     <>
       <AdminPageHeader
         title="Orders"
-        description="Paid orders move from To start through to Delivered."
+        description={`${total} ${total === 1 ? "order" : "orders"}${q.q || activeFilters ? " match" : ""}. Paid orders move from To start through to Delivered.`}
       />
 
-      <nav aria-label="Order stage" className="relative mb-4">
-        <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0">
-          {STAGE_TABS.map((tab) => (
-            <li key={tab.value} className="shrink-0">
-              <Link
-                href={toHref({
-                  ...q,
-                  stage: tab.value,
-                  payment: undefined,
-                  page: 1,
-                })}
-                aria-current={q.stage === tab.value ? "page" : undefined}
-                className={chip(q.stage === tab.value)}
-              >
-                {tab.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <SegmentedTabs
+        label="Order stage"
+        tabs={STAGE_TABS.map((tab) => ({
+          label: tab.label,
+          href: toHref({ ...q, stage: tab.value, payment: undefined, page: 1 }),
+          active: q.stage === tab.value,
+        }))}
+      />
 
-      <div className="mb-6 flex flex-wrap items-center gap-2 text-sm">
-        <span className="mr-1 text-foreground/60">Show only</span>
-        <Link
-          href={toHref({ ...q, custom: !q.custom, page: 1 })}
-          aria-pressed={q.custom}
-          className={chip(q.custom)}
-        >
-          Custom size
-        </Link>
-        <Link
-          href={toHref({ ...q, attention: !q.attention, page: 1 })}
-          aria-pressed={q.attention}
-          className={chip(q.attention)}
-        >
-          Needs attention
-        </Link>
-        {q.stage === "all"
-          ? PAYMENTS.map((p) => (
-              <Link
-                key={p}
-                href={toHref({
+      <Toolbar>
+        <SearchBox
+          label="Search orders"
+          placeholder="Reference, customer or product"
+          defaultValue={q.q}
+          hidden={{
+            stage: q.stage === "all" ? undefined : q.stage,
+            payment: q.payment,
+            custom: q.custom ? "1" : undefined,
+            attention: q.attention ? "1" : undefined,
+          }}
+        />
+        <FilterMenu active={activeFilters}>
+          <FilterGroup
+            label="Show only"
+            options={[
+              {
+                label: "Custom size",
+                href: toHref({ ...q, custom: !q.custom, page: 1 }),
+                active: q.custom,
+              },
+              {
+                label: "Needs attention",
+                href: toHref({ ...q, attention: !q.attention, page: 1 }),
+                active: q.attention,
+              },
+            ]}
+          />
+          {q.stage === "all" ? (
+            <FilterGroup
+              label="Payment"
+              options={PAYMENTS.map((p) => ({
+                label: PAYMENT_FILTER_LABELS[p],
+                href: toHref({
                   ...q,
                   payment: q.payment === p ? undefined : p,
                   page: 1,
-                })}
-                aria-pressed={q.payment === p}
-                className={chip(q.payment === p)}
-              >
-                {PAYMENT_FILTER_LABELS[p]}
-              </Link>
-            ))
-          : null}
-      </div>
+                }),
+                active: q.payment === p,
+              }))}
+            />
+          ) : (
+            <p className="text-sm text-foreground/60">
+              Stage tabs show paid orders. Choose All to filter by payment.
+            </p>
+          )}
+          {activeFilters > 0 ? (
+            <Link
+              href={toHref({
+                ...q,
+                custom: false,
+                attention: false,
+                payment: undefined,
+                page: 1,
+              })}
+              className="w-fit text-sm font-medium text-primary hover:underline"
+            >
+              Clear filters
+            </Link>
+          ) : null}
+        </FilterMenu>
+        {q.q ? (
+          <Link
+            href={toHref({ ...q, q: "", page: 1 })}
+            className="text-sm font-medium text-primary hover:underline"
+          >
+            Clear search
+          </Link>
+        ) : null}
+      </Toolbar>
 
-      <DataTable caption="Orders">
+      <DataTable
+        caption="Orders"
+        footer={
+          <Pagination
+            page={page}
+            pageSize={pageSize}
+            total={total}
+            href={(p) => toHref({ ...q, page: p })}
+          />
+        }
+      >
         <thead>
           <tr>
             <Th>Order</Th>
+            <Th>Date</Th>
             <Th>Customer</Th>
-            <Th>Items</Th>
+            <Th>Payment</Th>
             <Th>Status</Th>
             <Th className="text-right">Total</Th>
           </tr>
         </thead>
         <tbody>
           {rows.length === 0 ? (
-            <EmptyRow colSpan={5}>No orders match these filters.</EmptyRow>
+            <EmptyRow colSpan={6}>
+              {q.q
+                ? `No orders match “${q.q}”.`
+                : "No orders match these filters."}
+            </EmptyRow>
           ) : (
             rows.map((order) => (
-              <tr key={order.id} className="hover:bg-foreground/[0.02]">
-                <Td>
+              <tr
+                key={order.id}
+                className="transition-colors hover:bg-foreground/[0.02]"
+              >
+                <Td className="max-w-64">
                   <Link
                     href={`/admin/orders/${order.reference}`}
-                    className="font-medium tabular-nums underline-offset-4 hover:underline"
+                    className="block truncate font-medium underline-offset-4 hover:underline"
                   >
-                    {order.reference}
+                    {order.firstItemName ?? "Order"}
+                    {order.itemCount > 1 ? (
+                      <span className="font-normal text-foreground/60">
+                        {" "}
+                        + {order.itemCount - 1} more
+                      </span>
+                    ) : null}
                   </Link>
-                  <span className="block text-foreground/60">
-                    {formatDateTime(order.createdAt)}
+                  <span className="block text-foreground/60 tabular-nums">
+                    #{order.reference}
                   </span>
                 </Td>
+                <Td className="whitespace-nowrap">
+                  {formatDate(order.createdAt)}
+                </Td>
                 <Td>
-                  {order.customerName}
+                  <span className="font-medium">{order.customerName}</span>
                   <span className="block text-foreground/60">
                     {order.state}
                   </span>
                 </Td>
-                <Td className="tabular-nums">{order.itemCount}</Td>
+                <Td>
+                  <PaymentBadge status={order.status} />
+                </Td>
                 <Td>
                   <span className="flex flex-wrap gap-1.5">
-                    <OrderStateBadge
-                      status={order.status}
-                      fulfilmentStatus={order.fulfilmentStatus}
-                    />
+                    {order.status === "paid" ? (
+                      <OrderStateBadge
+                        status={order.status}
+                        fulfilmentStatus={order.fulfilmentStatus}
+                      />
+                    ) : (
+                      <span className="text-foreground/40">—</span>
+                    )}
                     {order.hasCustom ? <CustomTag /> : null}
                     {order.needsAttention ? (
                       <StatusBadge tone="primary">Needs attention</StatusBadge>
                     ) : null}
                   </span>
                 </Td>
-                <Td className="text-right tabular-nums">
+                <Td className="text-right font-medium whitespace-nowrap tabular-nums">
                   {formatPrice(order.totalCents, order.currency)}
                 </Td>
               </tr>
@@ -215,20 +278,6 @@ export default async function OrdersPage({
           )}
         </tbody>
       </DataTable>
-      <p
-        className={cn(
-          "mt-3 text-sm text-foreground/60",
-          total === 0 && "sr-only",
-        )}
-      >
-        {total} {total === 1 ? "order" : "orders"}
-      </p>
-      <Pagination
-        page={page}
-        pageSize={pageSize}
-        total={total}
-        href={(p) => toHref({ ...q, page: p })}
-      />
     </>
   );
 }

@@ -66,7 +66,7 @@ export default async function EditProductPage({
       />
       <section
         aria-labelledby="danger-title"
-        className="mt-16 flex flex-col gap-3 border-t border-foreground/10 pt-8"
+        className="mt-4 flex flex-col gap-3 rounded-2xl bg-background p-5 sm:p-6"
       >
         <Heading id="danger-title" as="h2" size="h6">
           Delete product

@@ -78,7 +78,7 @@ export const LOW_STOCK_THRESHOLD = 5;
 
 export type StockStatus = "in-stock" | "low-stock" | "sold-out";
 
-export function stockStatus(product: Product): StockStatus {
+export function stockStatus(product: Pick<Product, "stock">): StockStatus {
   if (product.stock <= 0) return "sold-out";
   if (product.stock <= LOW_STOCK_THRESHOLD) return "low-stock";
   return "in-stock";

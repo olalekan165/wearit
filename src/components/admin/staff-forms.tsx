@@ -28,7 +28,11 @@ function OneTimePassword({ state }: { state: StaffState }) {
   );
 }
 
-export function AddStaffForm() {
+export function AddStaffForm({
+  minPasswordLength,
+}: {
+  minPasswordLength: number;
+}) {
   const [values, setValues] = useState({
     name: "",
     email: "",
@@ -43,7 +47,7 @@ export function AddStaffForm() {
     {},
   );
   return (
-    <form action={action} className="flex flex-col gap-5">
+    <form action={action} noValidate className="flex flex-col gap-5">
       <Field
         label="Name"
         name="name"
@@ -73,16 +77,37 @@ export function AddStaffForm() {
           </option>
         ))}
       </SelectField>
+      {/* Uncontrolled, so they clear after every submit and never linger. */}
+      <Field
+        label="Password"
+        name="password"
+        type="password"
+        autoComplete="new-password"
+        minLength={minPasswordLength}
+        required
+        error={state.fieldErrors?.password}
+        hint={`At least ${minPasswordLength} characters. Share it with them privately.`}
+      />
+      <Field
+        label="Confirm password"
+        name="confirmPassword"
+        type="password"
+        autoComplete="new-password"
+        required
+        error={state.fieldErrors?.confirmPassword}
+      />
       <Button type="submit" disabled={pending}>
         {pending ? "Adding…" : "Add staff member"}
       </Button>
-      {state.password ? (
-        <OneTimePassword state={state} />
-      ) : (
-        <p role="status" className="text-sm text-foreground/60">
-          {state.error}
-        </p>
-      )}
+      <p
+        role="status"
+        className={cn(
+          "text-sm",
+          state.error ? "font-medium text-primary" : "text-foreground/60",
+        )}
+      >
+        {state.error ?? (state.ok ? state.message : null)}
+      </p>
     </form>
   );
 }

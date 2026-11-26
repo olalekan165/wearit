@@ -5,7 +5,7 @@ import { count, eq } from "drizzle-orm";
 
 import { db } from "@/db";
 import { CATALOG_TAG } from "@/db/queries";
-import { categories, products } from "@/db/schema";
+import { categories, orderItems, products } from "@/db/schema";
 import { SLUG_PATTERN } from "@/lib/admin/validation";
 import { requireAdmin } from "@/lib/auth/session";
 
@@ -83,16 +83,27 @@ export async function updateCategory(
   return { ok: true, message: "Saved." };
 }
 
+/**
+ * Deletes a category and every product in it. Refused while any of those
+ * products appears in an order: order lines keep a link to the product.
+ */
 export async function deleteCategory(formData: FormData) {
   await requireAdmin("catalog:edit");
   const id = Number(formData.get("id"));
   if (!Number.isInteger(id)) return;
-  const [{ n }] = await db
-    .select({ n: count() })
-    .from(products)
-    .where(eq(products.categoryId, id));
-  if (n > 0) return; // The UI disables this; the database would refuse anyway.
-  await db.delete(categories).where(eq(categories.id, id));
+  const deleted = await db.transaction(async (tx) => {
+    const [ordered] = await tx
+      .select({ n: count() })
+      .from(products)
+      .innerJoin(orderItems, eq(orderItems.productId, products.id))
+      .where(eq(products.categoryId, id));
+    // The UI explains this; the database would refuse anyway.
+    if (ordered.n > 0) return false;
+    await tx.delete(products).where(eq(products.categoryId, id));
+    await tx.delete(categories).where(eq(categories.id, id));
+    return true;
+  });
+  if (!deleted) return;
   updateTag(CATALOG_TAG);
   refresh();
 }

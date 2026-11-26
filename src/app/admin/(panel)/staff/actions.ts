@@ -6,7 +6,11 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { countActiveOwners } from "@/db/admin";
 import { adminUsers } from "@/db/schema";
-import { hashPassword, temporaryPassword } from "@/lib/auth/password";
+import {
+  hashPassword,
+  MIN_PASSWORD_LENGTH,
+  temporaryPassword,
+} from "@/lib/auth/password";
 import { ROLES, type Role } from "@/lib/auth/permissions";
 import { destroySessionsFor, requireAdmin } from "@/lib/auth/session";
 
@@ -16,7 +20,13 @@ export type StaffState = {
   error?: string;
   /** Shown once, so the owner can pass it on. */
   password?: string;
-  fieldErrors?: { name?: string; email?: string; role?: string };
+  fieldErrors?: {
+    name?: string;
+    email?: string;
+    role?: string;
+    password?: string;
+    confirmPassword?: string;
+  };
 };
 
 const isRole = (value: unknown): value is Role =>
@@ -38,6 +48,12 @@ export async function addStaff(
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
     fieldErrors.email = "Enter a valid email address.";
   if (!isRole(role)) fieldErrors.role = "Choose a role.";
+  const password = String(formData.get("password") ?? "");
+  const confirmPassword = String(formData.get("confirmPassword") ?? "");
+  if (password.length < MIN_PASSWORD_LENGTH || password.length > 200)
+    fieldErrors.password = `Use at least ${MIN_PASSWORD_LENGTH} characters.`;
+  else if (confirmPassword !== password)
+    fieldErrors.confirmPassword = "The passwords don't match.";
   if (Object.keys(fieldErrors).length > 0) return { fieldErrors };
 
   const existing = await db.query.adminUsers.findFirst({
@@ -46,7 +62,6 @@ export async function addStaff(
   if (existing)
     return { fieldErrors: { email: "Someone already uses this email." } };
 
-  const password = temporaryPassword();
   await db.insert(adminUsers).values({
     name,
     email,
@@ -56,8 +71,7 @@ export async function addStaff(
   refresh();
   return {
     ok: true,
-    message: `${name} can now sign in at /admin/login with ${email} and this temporary password:`,
-    password,
+    message: `${name} can now sign in at /admin/login with ${email} and the password you set.`,
   };
 }
 

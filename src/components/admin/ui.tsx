@@ -1,8 +1,13 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Ruler } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ListFilter,
+  Ruler,
+  Search,
+} from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
 import { Heading } from "@/components/ui/heading";
 import { FULFILMENT_LABELS, type FulfilmentStatus } from "@/lib/fulfilment";
 import { LOW_STOCK_THRESHOLD } from "@/lib/products";
@@ -75,8 +80,7 @@ export function StatTile({
       {hint ? <span className="text-sm text-foreground/60">{hint}</span> : null}
     </>
   );
-  const className =
-    "flex flex-col gap-1 border border-foreground/10 bg-background p-5";
+  const className = "flex flex-col gap-1 rounded-2xl bg-background p-5";
   return href ? (
     <Link
       href={href}
@@ -89,28 +93,44 @@ export function StatTile({
   );
 }
 
-/** Scrollable table frame. `relative` keeps sr-only children from overflowing. */
+/** White card on the admin's grey canvas. */
+export function Panel({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div className={cn("rounded-2xl bg-background", className)} {...props} />
+  );
+}
+
+/**
+ * Scrollable table inside a Panel. Rows are divided by inset hairlines.
+ * `relative` keeps sr-only children from overflowing.
+ */
 export function DataTable({
   caption,
   children,
   className,
+  footer,
+  minWidth = "min-w-[44rem]",
 }: {
   caption: string;
   children: React.ReactNode;
   className?: string;
+  /** Pagination or a count, below the rows. */
+  footer?: React.ReactNode;
+  /** Narrower tables (e.g. in a dashboard column) can lower this. */
+  minWidth?: string;
 }) {
   return (
-    <div
-      className={cn(
-        "relative overflow-x-auto border border-foreground/10",
-        className,
-      )}
-    >
-      <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
-        <caption className="sr-only">{caption}</caption>
-        {children}
-      </table>
-    </div>
+    <Panel className={cn("relative px-2 pb-2 sm:px-4", className)}>
+      <div className="relative overflow-x-auto">
+        <table
+          className={cn("w-full border-collapse text-left text-sm", minWidth)}
+        >
+          <caption className="sr-only">{caption}</caption>
+          {children}
+        </table>
+      </div>
+      {footer}
+    </Panel>
   );
 }
 
@@ -119,7 +139,7 @@ export function Th({ className, ...props }: React.ComponentProps<"th">) {
     <th
       scope="col"
       className={cn(
-        "border-b border-foreground/10 bg-surface px-4 py-3 font-medium whitespace-nowrap text-foreground/70",
+        "border-b border-foreground/10 px-3 pt-5 pb-4 font-medium whitespace-nowrap text-foreground/60",
         className,
       )}
       {...props}
@@ -131,7 +151,7 @@ export function Td({ className, ...props }: React.ComponentProps<"td">) {
   return (
     <td
       className={cn(
-        "border-b border-foreground/10 px-4 py-3 align-middle",
+        "border-b border-foreground/10 px-3 py-4 align-middle",
         className,
       )}
       {...props}
@@ -185,8 +205,8 @@ export function StatusBadge({
 }
 
 const fulfilmentTone: Record<FulfilmentStatus, keyof typeof tone> = {
-  new: "primary",
-  in_production: "tint",
+  new: "tint",
+  in_production: "outline",
   ready: "strong",
   shipped: "outline",
   delivered: "muted",
@@ -242,6 +262,19 @@ export function StockBadge({ stock }: { stock: number }) {
   return <StatusBadge tone="muted">{stock} in stock</StatusBadge>;
 }
 
+/** Page numbers around the current one, with gaps: 1 … 4 5 6 … 20. */
+function pageList(page: number, pages: number) {
+  const wanted = new Set([1, pages, page - 1, page, page + 1]);
+  const list: (number | "gap")[] = [];
+  for (let p = 1; p <= pages; p++) {
+    if (!wanted.has(p)) continue;
+    const last = list.at(-1);
+    if (typeof last === "number" && p - last > 1) list.push("gap");
+    list.push(p);
+  }
+  return list;
+}
+
 export function Pagination({
   page,
   pageSize,
@@ -255,30 +288,243 @@ export function Pagination({
 }) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   if (pages <= 1) return null;
-  const link = buttonVariants({ variant: "secondary", size: "sm" });
+  const item =
+    "grid size-9 place-items-center rounded-full text-sm tabular-nums transition-colors [&_svg]:size-4";
   return (
     <nav
       aria-label="Pagination"
-      className="mt-6 flex items-center justify-between gap-4 text-sm"
+      className="flex items-center justify-center gap-1 pt-6 pb-4"
     >
-      <p className="text-foreground/60">
-        Page {page} of {pages}
-      </p>
-      <div className="flex gap-2">
-        {page > 1 ? (
-          <Link href={href(page - 1)} className={link}>
-            <ChevronLeft aria-hidden />
-            Previous
+      {page > 1 ? (
+        <Link
+          href={href(page - 1)}
+          aria-label="Previous page"
+          className={cn(item, "hover:bg-foreground/5")}
+        >
+          <ChevronLeft aria-hidden />
+        </Link>
+      ) : (
+        <span className={cn(item, "text-foreground/25")} aria-hidden>
+          <ChevronLeft />
+        </span>
+      )}
+      {pageList(page, pages).map((p, i) =>
+        p === "gap" ? (
+          <span
+            key={`gap-${i}`}
+            aria-hidden
+            className={cn(item, "text-foreground/40")}
+          >
+            …
+          </span>
+        ) : (
+          <Link
+            key={p}
+            href={href(p)}
+            aria-label={`Page ${p}`}
+            aria-current={p === page ? "page" : undefined}
+            className={cn(
+              item,
+              p === page
+                ? "bg-primary/10 font-medium text-primary"
+                : "text-foreground/60 hover:bg-foreground/5 hover:text-foreground",
+            )}
+          >
+            {p}
           </Link>
-        ) : null}
-        {page < pages ? (
-          <Link href={href(page + 1)} className={link}>
-            Next
-            <ChevronRight aria-hidden />
-          </Link>
-        ) : null}
-      </div>
+        ),
+      )}
+      {page < pages ? (
+        <Link
+          href={href(page + 1)}
+          aria-label="Next page"
+          className={cn(item, "hover:bg-foreground/5")}
+        >
+          <ChevronRight aria-hidden />
+        </Link>
+      ) : (
+        <span className={cn(item, "text-foreground/25")} aria-hidden>
+          <ChevronRight />
+        </span>
+      )}
     </nav>
+  );
+}
+
+/**
+ * Pill tabs in a grey track, as links so the choice lives in the URL.
+ * Scrolls sideways on narrow screens.
+ */
+export function SegmentedTabs({
+  label,
+  tabs,
+}: {
+  label: string;
+  tabs: {
+    href: string;
+    label: string;
+    active: boolean;
+    count?: number;
+  }[];
+}) {
+  return (
+    <Panel className="mb-3 p-3">
+      <nav aria-label={label} className="relative overflow-x-auto">
+        <ul className="mx-auto flex w-max gap-1 rounded-full bg-surface p-1">
+          {tabs.map((tab) => (
+            <li key={tab.href}>
+              <Link
+                href={tab.href}
+                aria-current={tab.active ? "page" : undefined}
+                className={cn(
+                  "inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm whitespace-nowrap transition-colors",
+                  tab.active
+                    ? "bg-background font-medium text-foreground shadow-sm"
+                    : "text-foreground/60 hover:text-foreground",
+                )}
+              >
+                {tab.label}
+                {tab.count !== undefined ? (
+                  <span className="text-xs text-foreground/50 tabular-nums">
+                    {tab.count}
+                  </span>
+                ) : null}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </Panel>
+  );
+}
+
+/** Card row above a table: search and filters on the left, actions on the right. */
+export function Toolbar({
+  children,
+  actions,
+}: {
+  children: React.ReactNode;
+  actions?: React.ReactNode;
+}) {
+  return (
+    <Panel className="mb-3 flex flex-col gap-3 p-3 md:flex-row md:items-center md:justify-between">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+        {children}
+      </div>
+      {actions ? (
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {actions}
+        </div>
+      ) : null}
+    </Panel>
+  );
+}
+
+/** Grey pill search box. Submits with Enter as a GET form. */
+export function SearchBox({
+  name = "q",
+  defaultValue,
+  placeholder,
+  label,
+  hidden,
+}: {
+  name?: string;
+  defaultValue?: string;
+  placeholder: string;
+  label: string;
+  /** Other query params to keep when searching. */
+  hidden?: Record<string, string | undefined>;
+}) {
+  return (
+    <form role="search" className="w-full sm:w-72">
+      {Object.entries(hidden ?? {}).map(([k, v]) =>
+        v ? <input key={k} type="hidden" name={k} value={v} /> : null,
+      )}
+      <label className="relative block">
+        <span className="sr-only">{label}</span>
+        <Search
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-foreground/50"
+        />
+        <input
+          name={name}
+          type="search"
+          defaultValue={defaultValue}
+          placeholder={placeholder}
+          className="h-10 w-full rounded-full bg-surface pr-4 pl-11 text-sm placeholder:text-foreground/50 focus:bg-background focus:outline-2 focus:outline-primary"
+        />
+      </label>
+    </form>
+  );
+}
+
+/**
+ * "Filter" pill that opens a panel of options. A native <details>, so it
+ * works without JavaScript; the badge shows how many filters are on.
+ */
+export function FilterMenu({
+  active,
+  children,
+}: {
+  active: number;
+  children: React.ReactNode;
+}) {
+  return (
+    <details className="group relative">
+      <summary
+        className={cn(
+          "inline-flex h-10 cursor-pointer list-none items-center gap-2 rounded-full px-4 text-sm transition-colors [&::-webkit-details-marker]:hidden",
+          active > 0
+            ? "bg-primary/10 font-medium text-primary"
+            : "bg-surface text-foreground/70 hover:text-foreground",
+        )}
+      >
+        <ListFilter aria-hidden className="size-4" />
+        Filter
+        {active > 0 ? (
+          <span className="grid size-5 place-items-center rounded-full bg-primary text-xs text-primary-foreground tabular-nums">
+            {active}
+          </span>
+        ) : null}
+      </summary>
+      <div className="absolute top-full left-0 z-20 mt-2 flex w-72 max-w-[calc(100vw-3rem)] flex-col gap-4 rounded-2xl border border-foreground/10 bg-background p-4 shadow-lg">
+        {children}
+      </div>
+    </details>
+  );
+}
+
+/** A labelled group of filter chips inside FilterMenu. */
+export function FilterGroup({
+  label,
+  options,
+}: {
+  label: string;
+  options: { label: string; href: string; active: boolean }[];
+}) {
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="mb-2 text-xs font-medium tracking-wide text-foreground/60 uppercase">
+        {label}
+      </legend>
+      <div className="flex flex-wrap gap-1.5">
+        {options.map((o) => (
+          <Link
+            key={o.label}
+            href={o.href}
+            aria-pressed={o.active}
+            className={cn(
+              "inline-flex h-8 items-center rounded-full border px-3 text-sm transition-colors",
+              o.active
+                ? "border-primary bg-primary/10 text-primary"
+                : "border-foreground/10 hover:bg-foreground/5",
+            )}
+          >
+            {o.label}
+          </Link>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 

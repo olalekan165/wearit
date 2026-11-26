@@ -15,8 +15,8 @@ export default async function NewProductPage() {
     <>
       <AdminPageHeader
         back={{ href: "/admin/products", label: "Products" }}
-        title="New product"
-        description="It goes on sale as soon as you create it."
+        title="Add a new product"
+        description="It goes on sale in the store as soon as you create it."
       />
       <ProductForm
         mode="create"

@@ -9,6 +9,7 @@ import {
   ilike,
   inArray,
   ne,
+  or,
   sql,
   type SQL,
 } from "drizzle-orm";
@@ -33,7 +34,14 @@ import {
  */
 
 /** An order has a made-to-measure line. */
-const hasCustomLine = sql<boolean>`exists (select 1 from ${orderItems} where ${orderItems.orderId} = ${orders.id} and ${orderItems.measurements} is not null)`;
+/**
+ * The outer order's id for correlated subqueries. Drizzle leaves columns
+ * unqualified in single-table selects, so a bare `${orders.id}` inside a
+ * subquery on order_items would resolve to order_items.id.
+ */
+const outerOrderId = sql`${sql.identifier("orders")}.${sql.identifier("id")}`;
+
+const hasCustomLine = sql<boolean>`exists (select 1 from ${orderItems} where ${orderItems.orderId} = ${outerOrderId} and ${orderItems.measurements} is not null)`;
 
 // ── Dashboard ───────────────────────────────────────────────────────────────
 
@@ -157,6 +165,27 @@ export async function productHasOrders(id: number) {
 
 // ── Categories ──────────────────────────────────────────────────────────────
 
+/**
+ * Products that appear in at least one order, by category. They can't be
+ * deleted (order lines reference them), so neither can their category.
+ */
+export function listOrderedProducts(categoryId?: number) {
+  return db
+    .selectDistinct({
+      categoryId: products.categoryId,
+      id: products.id,
+      name: products.name,
+    })
+    .from(products)
+    .innerJoin(orderItems, eq(orderItems.productId, products.id))
+    .where(
+      categoryId === undefined
+        ? undefined
+        : eq(products.categoryId, categoryId),
+    )
+    .orderBy(asc(products.name));
+}
+
 export function listCategoriesWithCounts() {
   return db
     .select({
@@ -180,6 +209,8 @@ export type OrderFilters = {
   payment?: "pending" | "paid" | "failed" | "abandoned";
   custom?: boolean;
   attention?: boolean;
+  /** Matches the reference, customer name or email, or a product name. */
+  q?: string;
   page?: number;
   pageSize?: number;
 };
@@ -189,6 +220,7 @@ export async function listOrders({
   payment,
   custom,
   attention,
+  q,
   page = 1,
   pageSize = 50,
 }: OrderFilters) {
@@ -200,6 +232,17 @@ export async function listOrders({
   if (payment) filters.push(eq(orders.status, payment));
   if (custom) filters.push(hasCustomLine);
   if (attention) filters.push(eq(orders.needsAttention, true));
+  if (q) {
+    const pattern = `%${q.replace(/[%_\\]/g, "\\$&")}%`;
+    filters.push(
+      or(
+        ilike(orders.reference, pattern),
+        ilike(orders.customerName, pattern),
+        ilike(orders.email, pattern),
+        sql`exists (select 1 from ${orderItems} where ${orderItems.orderId} = ${outerOrderId} and ${orderItems.productName} ilike ${pattern})`,
+      )!,
+    );
+  }
   const where = and(...filters);
 
   const [rows, [total]] = await Promise.all([
@@ -216,7 +259,10 @@ export async function listOrders({
         currency: orders.currency,
         createdAt: orders.createdAt,
         hasCustom: hasCustomLine,
-        itemCount: sql<number>`(select coalesce(sum(${orderItems.quantity}), 0)::int from ${orderItems} where ${orderItems.orderId} = ${orders.id})`,
+        itemCount: sql<number>`(select coalesce(sum(${orderItems.quantity}), 0)::int from ${orderItems} where ${orderItems.orderId} = ${outerOrderId})`,
+        firstItemName: sql<
+          string | null
+        >`(select ${orderItems.productName} from ${orderItems} where ${orderItems.orderId} = ${outerOrderId} order by ${orderItems.id} limit 1)`,
       })
       .from(orders)
       .where(where)
