@@ -15,6 +15,12 @@ export const promoImage = {
   alt: "Model in striped wide-leg trousers posing against a teal wall",
 };
 
+/** Editorial panel beside the staff sign-in form at /admin/login. */
+export const adminLoginImage = {
+  src: unsplash("1469334031218-e382a71b716b"),
+  alt: "Woman holding round tinted sunglasses up to her eyes",
+};
+
 export const storyImage = {
   src: unsplash("1490481651871-ab68de25d43d"),
   alt: "Rail of neutral-toned shirts and knitwear on wooden hangers",
@@ -164,3 +170,6 @@ export const faqs = [
       "Yes. We ship to over 40 countries. Duties and taxes are shown at checkout before you pay.",
   },
 ] as const;
+
+/** Orders at or above this subtotal (kobo) ship free. Shown in the marquee and cart. */
+export const FREE_DELIVERY_THRESHOLD = 10_000_000;

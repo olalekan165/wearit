@@ -20,10 +20,14 @@ export function cn(...inputs: ClassValue[]) {
 /** Format an amount in minor units (e.g. cents) as a currency string. */
 export function formatPrice(
   amountInMinorUnits: number,
-  currency = "USD",
-  locale = "en-US",
+  currency = "NGN",
+  locale = "en-NG",
 ) {
-  return new Intl.NumberFormat(locale, { style: "currency", currency }).format(
-    amountInMinorUnits / 100,
-  );
+  // Naira prices are shown in whole naira; kobo is stored but not displayed.
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(amountInMinorUnits / 100);
 }

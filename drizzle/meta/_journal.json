@@ -8,6 +8,48 @@
       "when": 1795301134363,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795357359560,
+      "tag": "0001_currency_default_ngn",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795363477099,
+      "tag": "0002_orders",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795429227043,
+      "tag": "0003_admin",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795519392572,
+      "tag": "0004_drop_admin",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795618930915,
+      "tag": "0005_custom_measurements",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795702279124,
+      "tag": "0006_admin",
+      "breakpoints": true
     }
   ]
 }

@@ -22,6 +22,7 @@ export default async function Home() {
       <NewArrivals
         products={sortProducts(products, "newest")}
         categories={categories}
+        seeAll={{ label: "See all new arrivals", href: "/new-arrivals" }}
       />
       <Promo />
       <Categories />

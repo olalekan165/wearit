@@ -18,7 +18,7 @@ export type Product = {
   name: string;
   description: string;
   category: Category;
-  /** Price in minor units (cents) to avoid floating-point errors. */
+  /** Price in minor units (kobo for NGN) to avoid floating-point errors. */
   price: number;
   /** Original price in minor units when the item is discounted. */
   compareAtPrice?: number;

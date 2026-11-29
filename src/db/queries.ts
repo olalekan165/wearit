@@ -1,6 +1,6 @@
 import "server-only";
 
-import { asc, count, eq } from "drizzle-orm";
+import { asc, count, desc, eq } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 
 import type { CategoryWithCount, Product } from "@/types/product";
@@ -62,6 +62,25 @@ export async function getProducts(): Promise<Product[]> {
   const rows = await db.query.products.findMany({
     with: { category: true },
     orderBy: asc(products.id),
+  });
+  return rows.map(toProduct);
+}
+
+/** How many products the New arrivals page shows: two pages of eight. */
+export const NEW_ARRIVALS_LIMIT = 16;
+
+/** The most recently published products, newest first. */
+export async function getNewArrivals(
+  limit = NEW_ARRIVALS_LIMIT,
+): Promise<Product[]> {
+  "use cache";
+  cacheTag(CATALOG_TAG);
+  cacheLife("hours");
+
+  const rows = await db.query.products.findMany({
+    with: { category: true },
+    orderBy: [desc(products.publishedAt), desc(products.id)],
+    limit,
   });
   return rows.map(toProduct);
 }

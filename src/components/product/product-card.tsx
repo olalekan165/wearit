@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import { QuickAdd } from "@/components/product/quick-add";
 import { Badge } from "@/components/ui/badge";
 import { discountPercent, stockStatus } from "@/lib/products";
 import { cn, formatPrice } from "@/lib/utils";
@@ -24,7 +25,7 @@ export function ProductCard({
   const soldOut = stockStatus(product) === "sold-out";
 
   return (
-    <article className={className}>
+    <article className={cn("relative", className)}>
       <Link
         href={`/products/${product.slug}`}
         className="group flex flex-col gap-3 lg:gap-4"
@@ -76,6 +77,7 @@ export function ProductCard({
           </p>
         </div>
       </Link>
+      {soldOut ? null : <QuickAdd product={product} />}
     </article>
   );
 }
