@@ -10,6 +10,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Heading } from "@/components/ui/heading";
 import { FULFILMENT_LABELS, type FulfilmentStatus } from "@/lib/fulfilment";
+import { pageList } from "@/lib/pagination";
 import { LOW_STOCK_THRESHOLD } from "@/lib/products";
 import { cn } from "@/lib/utils";
 
@@ -110,6 +111,7 @@ export function DataTable({
   className,
   footer,
   minWidth = "min-w-[44rem]",
+  title,
 }: {
   caption: string;
   children: React.ReactNode;
@@ -118,9 +120,12 @@ export function DataTable({
   footer?: React.ReactNode;
   /** Narrower tables (e.g. in a dashboard column) can lower this. */
   minWidth?: string;
+  /** Heading shown above the table, inside the card. */
+  title?: React.ReactNode;
 }) {
   return (
     <Panel className={cn("relative px-2 pb-2 sm:px-4", className)}>
+      {title ? <div className="px-3 pt-5 sm:pt-6">{title}</div> : null}
       <div className="relative overflow-x-auto">
         <table
           className={cn("w-full border-collapse text-left text-sm", minWidth)}
@@ -260,19 +265,6 @@ export function StockBadge({ stock }: { stock: number }) {
   if (stock <= LOW_STOCK_THRESHOLD)
     return <StatusBadge tone="tint">{stock} left</StatusBadge>;
   return <StatusBadge tone="muted">{stock} in stock</StatusBadge>;
-}
-
-/** Page numbers around the current one, with gaps: 1 … 4 5 6 … 20. */
-function pageList(page: number, pages: number) {
-  const wanted = new Set([1, pages, page - 1, page, page + 1]);
-  const list: (number | "gap")[] = [];
-  for (let p = 1; p <= pages; p++) {
-    if (!wanted.has(p)) continue;
-    const last = list.at(-1);
-    if (typeof last === "number" && p - last > 1) list.push("gap");
-    list.push(p);
-  }
-  return list;
 }
 
 export function Pagination({

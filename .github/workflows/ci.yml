@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: latpachams
+          POSTGRES_PASSWORD: latpachams
+          POSTGRES_DB: latpachams
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U latpachams -d latpachams"
+          --health-interval 2s --health-timeout 3s --health-retries 20
+    env:
+      # Local CI database only; Paystack is mocked and Cloudinary isn't called,
+      # so no secrets are needed.
+      TEST_DATABASE_URL: postgres://latpachams:latpachams@localhost:5432/latpachams_test
+      DATABASE_URL: postgres://latpachams:latpachams@localhost:5432/latpachams_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npx prettier --check .
+      - run: npm run test:db
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      # Builds the app against the seeded test database, then runs the specs.
+      - run: npm run test:e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: test-results/
+          retention-days: 7

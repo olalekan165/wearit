@@ -2,6 +2,7 @@ import { revalidateTag } from "next/cache";
 
 import { finalizeOrder } from "@/db/orders";
 import { CATALOG_TAG } from "@/db/queries";
+import { logError } from "@/lib/log";
 import { verifyTransaction } from "@/lib/paystack";
 
 /**
@@ -22,7 +23,7 @@ export async function GET(request: Request) {
     if (outcome === "paid") revalidateTag(CATALOG_TAG, "max");
   } catch (error) {
     // The result page shows "confirming" and the webhook can still settle it.
-    console.error(error);
+    logError("paystack_verify_failed", error, { reference });
   }
 
   return Response.redirect(

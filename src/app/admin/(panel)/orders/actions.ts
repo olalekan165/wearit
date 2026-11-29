@@ -11,6 +11,7 @@ import { finalizeOrder } from "@/db/orders";
 import { CATALOG_TAG } from "@/db/queries";
 import { requireAdmin } from "@/lib/auth/session";
 import { isFulfilmentStatus, nextStages } from "@/lib/fulfilment";
+import { logError } from "@/lib/log";
 import { verifyTransaction } from "@/lib/paystack";
 
 export type OrderActionState = {
@@ -108,7 +109,7 @@ export async function checkPayment(
         return { error: "Order not found." };
     }
   } catch (error) {
-    console.error(error);
+    logError("paystack_verify_failed", error, { reference, source: "admin" });
     return {
       error:
         "Paystack has no completed payment for this order yet, or couldn't be reached.",

@@ -2,6 +2,8 @@ import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 
+import { logWarn } from "@/lib/log";
+
 /**
  * Minimal Paystack client over fetch. Amounts are kobo, which is what our
  * `_cents` columns already hold. `PAYSTACK_API_BASE` exists only so tests can
@@ -11,9 +13,7 @@ const API_BASE = process.env.PAYSTACK_API_BASE ?? "https://api.paystack.co";
 
 if (process.env.PAYSTACK_API_BASE) {
   // Easy to leave set by accident after testing; make it obvious in the logs.
-  console.warn(
-    `[paystack] PAYSTACK_API_BASE is set, so Paystack calls go to ${API_BASE} instead of api.paystack.co. Remove it from your env for real payments.`,
-  );
+  logWarn("paystack_api_base_override", undefined, { apiBase: API_BASE });
 }
 
 function secretKey() {

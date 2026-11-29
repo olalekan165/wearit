@@ -10,6 +10,7 @@ import {
   type FieldErrors,
 } from "@/lib/checkout-shared";
 import { initializeTransaction } from "@/lib/paystack";
+import { logError } from "@/lib/log";
 
 export type StartCheckoutResult =
   | { ok: true; url: string }
@@ -44,7 +45,7 @@ export async function startCheckout(
   const siteUrl =
     process.env.NEXT_PUBLIC_SITE_URL ?? (await headers()).get("origin");
   if (!siteUrl) {
-    console.error("No NEXT_PUBLIC_SITE_URL or request origin for callback.");
+    logError("checkout_no_site_url");
     return { ok: false, error: "Checkout isn't configured yet." };
   }
 
@@ -66,7 +67,9 @@ export async function startCheckout(
     });
     return { ok: true, url: authorization_url };
   } catch (error) {
-    console.error(error);
+    logError("paystack_initialize_failed", error, {
+      reference: order.reference,
+    });
     return {
       ok: false,
       error: "We couldn't reach the payment provider. Please try again.",

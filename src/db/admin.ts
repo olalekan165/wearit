@@ -186,6 +186,30 @@ export function listOrderedProducts(categoryId?: number) {
     .orderBy(asc(products.name));
 }
 
+/**
+ * Deletes a category together with its products, in one transaction.
+ * Refused when any of those products appears in an order: order lines keep
+ * a link to the product, and the database would reject the delete anyway.
+ */
+export async function deleteCategoryCascade(
+  id: number,
+): Promise<"deleted" | "has-orders" | "not-found"> {
+  return db.transaction(async (tx) => {
+    const [ordered] = await tx
+      .select({ n: count() })
+      .from(products)
+      .innerJoin(orderItems, eq(orderItems.productId, products.id))
+      .where(eq(products.categoryId, id));
+    if (ordered.n > 0) return "has-orders";
+    await tx.delete(products).where(eq(products.categoryId, id));
+    const removed = await tx
+      .delete(categories)
+      .where(eq(categories.id, id))
+      .returning({ id: categories.id });
+    return removed.length > 0 ? "deleted" : "not-found";
+  });
+}
+
 export function listCategoriesWithCounts() {
   return db
     .select({
@@ -397,3 +421,142 @@ export async function countActiveOwners() {
     .where(and(eq(adminUsers.role, "owner"), eq(adminUsers.active, true)));
   return row.count;
 }
+
+// ── Dashboard metrics (selectable window) ───────────────────────────────────
+
+export const METRIC_RANGES = [7, 30, 90] as const;
+export type MetricRange = (typeof METRIC_RANGES)[number];
+
+/** Paid and not cancelled: an order that counts as a sale. */
+const SALE = sql.raw(
+  `o.status = 'paid' and o.fulfilment_status <> 'cancelled'`,
+);
+
+type Row = Record<string, unknown>;
+const num = (v: unknown) => Number(v ?? 0);
+
+/**
+ * Sales figures for the last `days` days and the `days` before that, for
+ * the dashboard. Days are calendar days in Lagos; money is kobo.
+ */
+export async function getDashboardMetrics(days: MetricRange) {
+  const span = sql`make_interval(days => ${days})`;
+  const span2 = sql`make_interval(days => ${days * 2})`;
+  const today = sql.raw(`(now() at time zone 'Africa/Lagos')::date`);
+
+  const [kpi, units, checkout, series, byCategory, byState] = await Promise.all(
+    [
+      db.execute(sql`
+        select
+          count(*) filter (where o.paid_at >= now() - ${span})::float8 as orders,
+          coalesce(sum(o.total_cents) filter (where o.paid_at >= now() - ${span}), 0)::float8 as revenue,
+          count(*) filter (where o.paid_at < now() - ${span})::float8 as prev_orders,
+          coalesce(sum(o.total_cents) filter (where o.paid_at < now() - ${span}), 0)::float8 as prev_revenue,
+          count(*) filter (where o.paid_at >= now() - ${span} and o.fulfilment_status = 'delivered')::float8 as delivered,
+          count(*) filter (where o.paid_at >= now() - ${span} and o.fulfilment_status in ('shipped', 'delivered'))::float8 as shipped
+        from orders o
+        where ${SALE} and o.paid_at >= now() - ${span2}`),
+      db.execute(sql`
+        select
+          coalesce(sum(i.quantity) filter (where o.paid_at >= now() - ${span}), 0)::float8 as units,
+          coalesce(sum(i.quantity) filter (where o.paid_at < now() - ${span}), 0)::float8 as prev_units
+        from order_items i join orders o on o.id = i.order_id
+        where ${SALE} and o.paid_at >= now() - ${span2}`),
+      // Every order row is a checkout someone started and was sent to Paystack.
+      db.execute(sql`
+        select
+          count(*) filter (where o.created_at >= now() - ${span})::float8 as started,
+          count(*) filter (where o.created_at >= now() - ${span} and o.status = 'paid')::float8 as paid,
+          count(*) filter (where o.created_at >= now() - ${span} and o.status = 'paid' and o.fulfilment_status in ('shipped', 'delivered'))::float8 as shipped,
+          count(*) filter (where o.created_at >= now() - ${span} and o.status = 'paid' and o.fulfilment_status = 'delivered')::float8 as delivered,
+          count(*) filter (where o.created_at < now() - ${span})::float8 as prev_started,
+          count(*) filter (where o.created_at < now() - ${span} and o.status = 'paid')::float8 as prev_paid
+        from orders o
+        where o.created_at >= now() - ${span2}`),
+      db.execute(sql`
+        select
+          to_char(d.day, 'YYYY-MM-DD') as day,
+          coalesce(sum(o.total_cents) filter (where o.paid_day = d.day), 0)::float8 as revenue,
+          count(o.id) filter (where o.paid_day = d.day)::float8 as orders,
+          coalesce(sum(o.total_cents) filter (where o.paid_day = d.day - ${days}::int), 0)::float8 as prev_revenue,
+          count(o.id) filter (where o.paid_day = d.day - ${days}::int)::float8 as prev_orders
+        from generate_series(
+          (${today} - ${days - 1}::int)::timestamp,
+          ${today}::timestamp,
+          interval '1 day'
+        ) as g(ts)
+        cross join lateral (select g.ts::date as day) d
+        left join (
+          select o.id, o.total_cents, (o.paid_at at time zone 'Africa/Lagos')::date as paid_day
+          from orders o
+          where ${SALE} and o.paid_at >= now() - ${span2} - interval '1 day'
+        ) o on o.paid_day in (d.day, d.day - ${days}::int)
+        group by d.day
+        order by d.day`),
+      db.execute(sql`
+        select c.name, sum(i.unit_price_cents * i.quantity)::float8 as revenue,
+          sum(i.quantity)::float8 as units
+        from order_items i
+          join orders o on o.id = i.order_id
+          join products p on p.id = i.product_id
+          join categories c on c.id = p.category_id
+        where ${SALE} and o.paid_at >= now() - ${span}
+        group by c.name
+        order by revenue desc`),
+      db.execute(sql`
+        select o.state,
+          count(*) filter (where o.paid_at >= now() - ${span})::float8 as orders,
+          count(*) filter (where o.paid_at < now() - ${span})::float8 as prev_orders,
+          coalesce(sum(o.total_cents) filter (where o.paid_at >= now() - ${span}), 0)::float8 as revenue
+        from orders o
+        where ${SALE} and o.paid_at >= now() - ${span2}
+        group by o.state
+        having count(*) filter (where o.paid_at >= now() - ${span}) > 0
+        order by revenue desc
+        limit 5`),
+    ],
+  );
+
+  const k = kpi[0] as Row;
+  const u = units[0] as Row;
+  const c = checkout[0] as Row;
+  return {
+    days,
+    revenue: { now: num(k.revenue), prev: num(k.prev_revenue) },
+    orders: { now: num(k.orders), prev: num(k.prev_orders) },
+    units: { now: num(u.units), prev: num(u.prev_units) },
+    checkouts: {
+      started: num(c.started),
+      paid: num(c.paid),
+      shipped: num(c.shipped),
+      delivered: num(c.delivered),
+      prevStarted: num(c.prev_started),
+      prevPaid: num(c.prev_paid),
+    },
+    fulfilment: {
+      paid: num(k.orders),
+      shipped: num(k.shipped),
+      delivered: num(k.delivered),
+    },
+    series: ([...series] as Row[]).map((r) => ({
+      day: String(r.day),
+      revenue: num(r.revenue),
+      orders: num(r.orders),
+      prevRevenue: num(r.prev_revenue),
+      prevOrders: num(r.prev_orders),
+    })),
+    byCategory: ([...byCategory] as Row[]).map((r) => ({
+      name: String(r.name),
+      revenue: num(r.revenue),
+      units: num(r.units),
+    })),
+    byState: ([...byState] as Row[]).map((r) => ({
+      state: String(r.state),
+      orders: num(r.orders),
+      prevOrders: num(r.prev_orders),
+      revenue: num(r.revenue),
+    })),
+  };
+}
+
+export type DashboardMetrics = Awaited<ReturnType<typeof getDashboardMetrics>>;

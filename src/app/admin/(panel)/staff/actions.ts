@@ -143,3 +143,26 @@ export async function updateStaff(
       return { error: "Unknown action." };
   }
 }
+
+/**
+ * Removes an account for good. Its sessions go with it (cascade) and order
+ * history keeps its entries as "Former staff". Same guards as deactivating.
+ */
+export async function deleteStaff(formData: FormData) {
+  const admin = await requireAdmin("staff:manage");
+  const id = Number(formData.get("id"));
+  if (!Number.isInteger(id) || id === admin.id) return;
+  const target = await db.query.adminUsers.findFirst({
+    where: eq(adminUsers.id, id),
+  });
+  if (!target) return;
+  // The UI hides this option; the check stops a stale page doing it anyway.
+  if (
+    target.role === "owner" &&
+    target.active &&
+    (await countActiveOwners()) <= 1
+  )
+    return;
+  await db.delete(adminUsers).where(eq(adminUsers.id, id));
+  refresh();
+}

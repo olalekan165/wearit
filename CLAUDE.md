@@ -35,6 +35,21 @@ Latpachams is an ecommerce storefront in early setup. The catalogue (categories,
 - Catalogue revalidation after a payment happens in the route handlers (`/checkout/callback`, `/api/webhooks/paystack`), never during render.
 - `PAYSTACK_SECRET_KEY` is server-only. There is no public key, because checkout redirects to Paystack's hosted page.
 
+## Testing
+
+- `npm test` runs the unit and integration tests (Vitest). `npm run test:e2e` runs Playwright against a production build on port 3100. Both need the local Postgres from `npm run db:up`; `npm run test:db` creates and migrates the test database.
+- Tests only use `TEST_DATABASE_URL`, which must be a **local** database whose name ends in `_test` (`tests/setup/test-db.ts` refuses anything else). Never point tests at Neon.
+- Integration tests call the real functions (`priceCart`, `finalizeOrder`, `advanceFulfilment`, …) against a database emptied before each test. Fixtures are in `tests/setup/fixtures.ts`.
+- E2E tests use the Paystack mock in `tests/e2e/paystack-mock.ts` (via `PAYSTACK_API_BASE`) and fake Cloudinary settings; `tests/e2e/prepare.mts` seeds the test database before the build. A marker product that exists only there proves the server isn't reading the real database.
+- Any change to checkout, payment, stock or fulfilment comes with a test. Keep code that's worth testing in plain modules (`src/lib`, `src/db`), not in components or Server Actions.
+- CI (`.github/workflows/ci.yml`) runs lint, typecheck, formatting, all tests and the build on every push. It needs no secrets.
+
+## Logging
+
+- Server errors are logged by `src/instrumentation.ts` (`onRequestError`) as one JSON line with `event: "request_error"`. It logs the path without the query string and never logs headers.
+- Use `logError(event, error, details)` / `logWarn` from `src/lib/log.ts` for anything worth finding later (e.g. `payment_amount_mismatch`, `order_paid_short_stock`, `paystack_initialize_failed`, `paystack_verify_failed`, `webhook_bad_signature`). Pass references and ids, never secrets, cookies or customer contact details.
+- On Vercel: Project → Logs, then search for `event` or the event name. A monitoring service (e.g. Sentry) would plug into `src/lib/log.ts` and `src/instrumentation.ts`.
+
 ## Gotchas
 
 - The storefront lives in the `src/app/(store)` route group, which owns the header and footer. `src/app/layout.tsx` only sets up `<html>`/`<body>`, so `src/app/not-found.tsx` renders the store chrome itself.

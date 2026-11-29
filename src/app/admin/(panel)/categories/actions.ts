@@ -1,11 +1,12 @@
 "use server";
 
 import { refresh, updateTag } from "next/cache";
-import { count, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 
 import { db } from "@/db";
 import { CATALOG_TAG } from "@/db/queries";
-import { categories, orderItems, products } from "@/db/schema";
+import { deleteCategoryCascade } from "@/db/admin";
+import { categories } from "@/db/schema";
 import { SLUG_PATTERN } from "@/lib/admin/validation";
 import { requireAdmin } from "@/lib/auth/session";
 
@@ -85,25 +86,14 @@ export async function updateCategory(
 
 /**
  * Deletes a category and every product in it. Refused while any of those
- * products appears in an order: order lines keep a link to the product.
+ * products appears in an order (see deleteCategoryCascade).
  */
 export async function deleteCategory(formData: FormData) {
   await requireAdmin("catalog:edit");
   const id = Number(formData.get("id"));
   if (!Number.isInteger(id)) return;
-  const deleted = await db.transaction(async (tx) => {
-    const [ordered] = await tx
-      .select({ n: count() })
-      .from(products)
-      .innerJoin(orderItems, eq(orderItems.productId, products.id))
-      .where(eq(products.categoryId, id));
-    // The UI explains this; the database would refuse anyway.
-    if (ordered.n > 0) return false;
-    await tx.delete(products).where(eq(products.categoryId, id));
-    await tx.delete(categories).where(eq(categories.id, id));
-    return true;
-  });
-  if (!deleted) return;
+  // The UI explains a refusal; this only stops a stale page.
+  if ((await deleteCategoryCascade(id)) !== "deleted") return;
   updateTag(CATALOG_TAG);
   refresh();
 }

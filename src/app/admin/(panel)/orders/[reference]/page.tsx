@@ -56,10 +56,10 @@ export default async function OrderPage({
         actions={<PrintButton />}
       />
 
-      <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_24rem] print:block">
-        <div className="flex min-w-0 flex-col gap-10">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem] print:block">
+        <div className="flex min-w-0 flex-col gap-4 print:gap-8">
           {order.needsAttention ? (
-            <div className="flex flex-col gap-3 border border-primary/30 bg-primary/5 p-5 sm:flex-row sm:items-center sm:justify-between print:hidden">
+            <div className="flex flex-col gap-3 rounded-2xl border border-primary/30 bg-background p-5 sm:flex-row sm:items-center sm:justify-between print:hidden">
               <p className="flex gap-3 text-sm">
                 <AlertTriangle
                   aria-hidden
@@ -83,8 +83,11 @@ export default async function OrderPage({
             </div>
           ) : null}
 
-          <section aria-labelledby="items-title">
-            <Heading id="items-title" as="h2" size="h5" className="mb-4">
+          <section
+            aria-labelledby="items-title"
+            className="rounded-2xl bg-background p-5 sm:p-6 print:rounded-none print:p-0"
+          >
+            <Heading id="items-title" as="h2" size="h6" className="mb-4">
               Items
             </Heading>
             <ul className="border-t border-foreground/10">
@@ -112,7 +115,7 @@ export default async function OrderPage({
                     </p>
                   </div>
                   {item.measurements ? (
-                    <div className="bg-surface p-4 print:border print:border-foreground/20 print:bg-transparent">
+                    <div className="rounded-2xl bg-surface p-4 print:rounded-none print:border print:border-foreground/20 print:bg-transparent">
                       <p className="mb-3 flex items-center gap-2 text-sm font-medium">
                         <Ruler aria-hidden className="size-4" />
                         Measurements (inches)
@@ -160,9 +163,9 @@ export default async function OrderPage({
 
           <section
             aria-labelledby="customer-title"
-            className="break-inside-avoid"
+            className="break-inside-avoid rounded-2xl bg-background p-5 sm:p-6 print:rounded-none print:p-0"
           >
-            <Heading id="customer-title" as="h2" size="h5" className="mb-4">
+            <Heading id="customer-title" as="h2" size="h6" className="mb-4">
               Customer and delivery
             </Heading>
             <dl className="grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2">
@@ -192,12 +195,12 @@ export default async function OrderPage({
           </section>
         </div>
 
-        <div className="flex flex-col gap-10 print:hidden">
+        <div className="flex flex-col gap-4 self-start xl:sticky xl:top-10 print:hidden">
           <section
             aria-labelledby="status-title"
-            className="flex flex-col gap-4 bg-surface p-6"
+            className="flex flex-col gap-4 rounded-2xl bg-background p-5 sm:p-6"
           >
-            <Heading id="status-title" as="h2" size="h5">
+            <Heading id="status-title" as="h2" size="h6">
               Status
             </Heading>
             <div className="flex flex-wrap gap-1.5">
@@ -246,8 +249,11 @@ export default async function OrderPage({
             ) : null}
           </section>
 
-          <section aria-labelledby="history-title">
-            <Heading id="history-title" as="h2" size="h5" className="mb-4">
+          <section
+            aria-labelledby="history-title"
+            className="rounded-2xl bg-background p-5 sm:p-6"
+          >
+            <Heading id="history-title" as="h2" size="h6" className="mb-4">
               History
             </Heading>
             <ol className="flex flex-col gap-4 border-l border-foreground/10 pl-5 text-sm">

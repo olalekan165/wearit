@@ -16,6 +16,7 @@ import {
   type Measurements,
 } from "@/lib/measurements";
 import type { PaystackTransaction } from "@/lib/paystack";
+import { logError } from "@/lib/log";
 import { offersCustomSize, sizesFor } from "@/lib/products";
 
 import { db } from "./index";
@@ -230,9 +231,13 @@ export async function finalizeOrder(
       transaction.amount !== order.totalCents ||
       transaction.currency !== order.currency
     ) {
-      console.error(
-        `Paystack amount mismatch for ${order.reference}: got ${transaction.amount} ${transaction.currency}, expected ${order.totalCents} ${order.currency}`,
-      );
+      logError("payment_amount_mismatch", undefined, {
+        reference: order.reference,
+        paidAmount: transaction.amount,
+        paidCurrency: transaction.currency,
+        expectedAmount: order.totalCents,
+        expectedCurrency: order.currency,
+      });
       return "mismatch";
     }
 
@@ -265,11 +270,15 @@ export async function finalizeOrder(
         .returning({ id: products.id });
       if (updated.length === 0) short = true;
     }
-    if (short)
+    if (short) {
+      logError("order_paid_short_stock", undefined, {
+        reference: order.reference,
+      });
       await tx
         .update(orders)
         .set({ needsAttention: true })
         .where(eq(orders.id, order.id));
+    }
 
     return "paid";
   });

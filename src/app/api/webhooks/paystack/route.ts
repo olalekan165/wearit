@@ -2,6 +2,7 @@ import { revalidateTag } from "next/cache";
 
 import { finalizeOrder } from "@/db/orders";
 import { CATALOG_TAG } from "@/db/queries";
+import { logWarn } from "@/lib/log";
 import { verifySignature, type PaystackTransaction } from "@/lib/paystack";
 
 /**
@@ -11,8 +12,10 @@ import { verifySignature, type PaystackTransaction } from "@/lib/paystack";
  */
 export async function POST(request: Request) {
   const rawBody = await request.text();
-  if (!verifySignature(rawBody, request.headers.get("x-paystack-signature")))
+  if (!verifySignature(rawBody, request.headers.get("x-paystack-signature"))) {
+    logWarn("webhook_bad_signature");
     return new Response("Invalid signature", { status: 401 });
+  }
 
   let event: { event?: string; data?: PaystackTransaction };
   try {
