@@ -14,6 +14,7 @@ Latpachams is an ecommerce storefront in early setup. The catalogue (categories,
 - The store sells in Naira (NGN). Money is integer minor units (kobo) everywhere, never `numeric` or floats; the `_cents` columns hold kobo. `formatPrice()` expects minor units and shows whole naira.
 - Stock states (in stock, low, sold out) are derived by `stockStatus()`, never stored.
 - Schema changes: `npm run db:generate`, commit the SQL in `drizzle/`, then `npm run db:migrate`. Never `drizzle-kit push`, and never edit a migration that has been applied.
+- Production is Vercel (deploys `main`) on the Neon database. Run `npm run db:migrate` against Neon **before** merging a change that adds a migration, or the live site breaks on the missing columns.
 - The storefront reads the catalogue only through `src/db/queries.ts` (`"use cache"` + the `catalog` tag). Every catalogue write (admin actions, stock returned on cancel) must call `updateTag(CATALOG_TAG)`, or pages stay stale for up to an hour.
 - Client components never import `@/db`. Pass them plain `Product`/`Category` props.
 - Editorial copy and imagery stay in `src/content/site.ts`, not the database.
